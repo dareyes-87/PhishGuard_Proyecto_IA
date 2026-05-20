@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard — Estadísticas</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@400;600;700;800&display=swap');
+
+    :root {
+      --safe:      #22c55e;
+      --susp:      #f59e0b;
+      --danger:    #ef4444;
+      --accent:    #1A3C6B;
+      --bg:        #0f1623;
+      --card:      #1a2235;
+      --border:    #263044;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+    }
+
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: 'Sora', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    /* ── Header ────────────────────────────────────── */
+    .page-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .page-title {
+      display: flex; align-items: center; gap: 12px;
+    }
+    .page-title h1 {
+      font-size: 22px; font-weight: 800; letter-spacing: -0.5px;
+    }
+    .page-title span { font-size: 28px; }
+    .subtitle { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .btn-clear {
+      background: transparent; border: 1px solid #3b4a60;
+      color: var(--muted); padding: 7px 14px; border-radius: 8px;
+      font-size: 12px; cursor: pointer; font-family: inherit;
+      transition: all .2s;
+    }
+    .btn-clear:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── Tarjetas de totales ────────────────────────── */
+    .cards {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+    }
+    .card-label { font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+    .card-value { font-size: 32px; font-weight: 800; line-height: 1; font-family: 'JetBrains Mono', monospace; }
+    .card-value.safe    { color: var(--safe); }
+    .card-value.susp    { color: var(--susp); }
+    .card-value.danger  { color: var(--danger); }
+    .card-value.total   { color: var(--text); }
+
+    /* ── Fila central: Donut + Barras ──────────────── */
+    .charts-row {
+      display: grid; grid-template-columns: 240px 1fr; gap: 14px;
+      margin-bottom: 24px;
+    }
+    .chart-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .chart-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 16px;
+    }
+
+    /* Donut */
+    .donut-wrap { display: flex; align-items: center; justify-content: center; }
+    svg.donut { overflow: visible; }
+    .donut-legend { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+    .legend-item { display: flex; align-items: center; gap: 8px; font-size: 11px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .legend-pct { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+
+    /* Barras de dominios más sospechosos */
+    .domain-bars { display: flex; flex-direction: column; gap: 10px; }
+    .domain-row { display: flex; flex-direction: column; gap: 3px; }
+    .domain-meta { display: flex; justify-content: space-between; font-size: 11px; }
+    .domain-name { color: var(--text); font-weight: 600; font-family: 'JetBrains Mono', monospace; font-size: 10px; }
+    .domain-count { color: var(--muted); }
+    .bar-track { background: var(--border); border-radius: 99px; height: 5px; }
+    .bar-fill  { height: 100%; border-radius: 99px; transition: width .6s ease; }
+
+    /* ── Historial ──────────────────────────────────── */
+    .history-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    .history-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    thead th {
+      text-align: left; font-size: 10px; font-weight: 700;
+      letter-spacing: 1px; text-transform: uppercase;
+      color: var(--muted); padding: 0 8px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: rgba(255,255,255,0.03); }
+    td { padding: 9px 8px; vertical-align: middle; }
+
+    .badge {
+      display: inline-block; padding: 2px 8px; border-radius: 99px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .badge.SAFE      { background: rgba(34,197,94,.15);  color: var(--safe); }
+    .badge.SUSPICIOUS{ background: rgba(245,158,11,.15); color: var(--susp); }
+    .badge.DANGEROUS { background: rgba(239,68,68,.15);  color: var(--danger); }
+
+    .domain-cell { font-family: 'JetBrains Mono', monospace; font-size: 11px; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .score-cell  { font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+    .redirect-cell { color: var(--muted); font-size: 11px; }
+    .time-cell { color: var(--muted); font-size: 10px; white-space: nowrap; }
+
+    /* ── Empty state ────────────────────────────────── */
+    .empty {
+      text-align: center; padding: 48px 24px; color: var(--muted);
+    }
+    .empty span { font-size: 48px; display: block; margin-bottom: 12px; }
+    .empty p { font-size: 14px; }
+
+    /* ── Loading ────────────────────────────────────── */
+    #loading-state { text-align: center; padding: 80px; color: var(--muted); }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 32px; height: 32px; border: 3px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin .8s linear infinite; margin: 0 auto 16px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading-state">
+    <div class="spinner"></div>
+    <p>Cargando estadísticas...</p>
+  </div>
+
+  <div id="app" style="display:none">
+    <div class="page-header">
+      <div class="page-title">
+        <span>🛡️</span>
+        <div>
+          <h1>PhishGuard — Estadísticas</h1>
+          <div class="subtitle" id="subtitle">Cargando...</div>
+        </div>
+      </div>
+      <button class="btn-clear" id="btn-clear">🗑 Limpiar historial</button>
+    </div>
+
+    <!-- Tarjetas de totales -->
+    <div class="cards">
+      <div class="card">
+        <div class="card-label">Total analizadas</div>
+        <div class="card-value total" id="c-total">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Seguras</div>
+        <div class="card-value safe" id="c-safe">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Sospechosas</div>
+        <div class="card-value susp" id="c-susp">0</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Peligrosas</div>
+        <div class="card-value danger" id="c-danger">0</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="charts-row">
+      <!-- Donut -->
+      <div class="chart-card">
+        <div class="chart-title">Distribución</div>
+        <div class="donut-wrap">
+          <svg class="donut" width="150" height="150" viewBox="0 0 150 150" id="donut-svg"></svg>
+        </div>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+
+      <!-- Dominios sospechosos -->
+      <div class="chart-card">
+        <div class="chart-title">Top dominios sospechosos / peligrosos</div>
+        <div class="domain-bars" id="domain-bars">
+          <div class="empty" style="padding:20px 0">
+            <p>Sin datos aún</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Historial -->
+    <div class="history-card">
+      <div class="history-header">
+        <div class="chart-title" style="margin-bottom:0">Historial de análisis</div>
+        <span style="font-size:11px;color:var(--muted)" id="history-count"></span>
+      </div>
+      <div id="history-wrap"></div>
+    </div>
+  </div>
+
+  <script src="stats.js"></script><
+
+</body>
+</html>

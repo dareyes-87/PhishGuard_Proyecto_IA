@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PhishGuard — Sitio Bloqueado</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      background: #0a0a0f;
+      color: #f0f0f0;
+      font-family: 'Inter', -apple-system, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Animated background */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(220,53,69,0.25) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 30% at 80% 80%, rgba(180,20,30,0.15) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    /* Scanlines texture */
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.05) 2px,
+        rgba(0,0,0,0.05) 4px
+      );
+      pointer-events: none;
+    }
+
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      width: 90%;
+      text-align: center;
+      padding: 20px;
+    }
+
+    /* Shield icon */
+    .shield-wrap {
+      margin-bottom: 28px;
+      position: relative;
+      display: inline-block;
+    }
+
+    .shield {
+      width: 100px;
+      height: 100px;
+      animation: pulse-red 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-red {
+      0%, 100% { filter: drop-shadow(0 0 12px rgba(220,53,69,0.6)); }
+      50%       { filter: drop-shadow(0 0 28px rgba(220,53,69,1)); }
+    }
+
+    /* Warning badge */
+    .badge {
+      display: inline-block;
+      background: #DC3545;
+      color: white;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 5px 14px;
+      border-radius: 2px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      font-size: clamp(28px, 5vw, 42px);
+      font-weight: 900;
+      line-height: 1.1;
+      color: #ffffff;
+      margin-bottom: 12px;
+      letter-spacing: -0.5px;
+    }
+
+    h1 span { color: #DC3545; }
+
+    .subtitle {
+      font-size: 16px;
+      color: #9a9aaa;
+      margin-bottom: 32px;
+      line-height: 1.5;
+    }
+
+    /* Score ring */
+    .score-ring {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      margin-bottom: 32px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 90px;
+      height: 90px;
+    }
+
+    .ring-wrap svg {
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg { fill: none; stroke: #2a1a1a; stroke-width: 8; }
+    .ring-fill { fill: none; stroke: #DC3545; stroke-width: 8;
+                 stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+
+    .ring-text {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ring-number {
+      font-size: 22px;
+      font-weight: 900;
+      color: #DC3545;
+      line-height: 1;
+    }
+
+    .ring-label {
+      font-size: 10px;
+      color: #666;
+      font-weight: 600;
+      letter-spacing: 1px;
+    }
+
+    .score-info {
+      text-align: left;
+    }
+
+    .score-info .label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #DC3545;
+      margin-bottom: 4px;
+    }
+
+    .score-info .domain-text {
+      font-size: 15px;
+      font-weight: 600;
+      color: #e0e0e0;
+      word-break: break-all;
+      max-width: 300px;
+    }
+
+    /* Risk factors */
+    .factors {
+      background: rgba(220,53,69,0.06);
+      border: 1px solid rgba(220,53,69,0.2);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 28px;
+      text-align: left;
+    }
+
+    .factors-title {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: #DC3545;
+      margin-bottom: 12px;
+    }
+
+    .factor-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.05);
+    }
+
+    .factor-row:last-child { border-bottom: none; }
+
+    .factor-icon {
+      font-size: 14px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .factor-name {
+      font-weight: 600;
+      font-size: 13px;
+      color: #e0e0e0;
+    }
+
+    .factor-desc {
+      font-size: 12px;
+      color: #666;
+      margin-top: 2px;
+    }
+
+    /* Buttons */
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .btn-leave {
+      display: block;
+      padding: 14px 24px;
+      background: #DC3545;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.1s;
+      letter-spacing: 0.3px;
+    }
+
+    .btn-leave:hover {
+      background: #c82333;
+      transform: translateY(-1px);
+    }
+
+    .btn-proceed {
+      display: block;
+      padding: 10px 24px;
+      background: transparent;
+      color: #555;
+      border: 1px solid #2a2a3a;
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .btn-proceed:hover {
+      color: #888;
+      border-color: #444;
+    }
+
+    .footer-note {
+      margin-top: 24px;
+      font-size: 11px;
+      color: #444;
+    }
+
+    /* Fade-in animation */
+    .container { animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <!-- Shield icon -->
+  <div class="shield-wrap">
+    <svg class="shield" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50 8 L85 22 L85 52 C85 70 68 84 50 92 C32 84 15 70 15 52 L15 22 Z"
+            fill="rgba(220,53,69,0.15)" stroke="#DC3545" stroke-width="3"/>
+      <text x="50" y="63" text-anchor="middle" font-size="32" fill="#DC3545" font-family="sans-serif">✕</text>
+    </svg>
+  </div>
+
+  <div class="badge">⚠ Phishing detectado</div>
+
+  <h1>Este sitio ha sido<br><span>Bloqueado</span></h1>
+  <p class="subtitle">PhishGuard identificó múltiples indicadores de phishing.<br>Continuar podría comprometer tus credenciales o datos.</p>
+
+  <!-- Score ring + domain -->
+  <div class="score-ring">
+    <div class="ring-wrap">
+      <svg width="90" height="90" viewBox="0 0 90 90">
+        <circle class="ring-bg" cx="45" cy="45" r="36"/>
+        <circle class="ring-fill" id="ring-fill" cx="45" cy="45" r="36"
+                stroke-dasharray="226" stroke-dashoffset="226"/>
+      </svg>
+      <div class="ring-text">
+        <span class="ring-number" id="score-num">—</span>
+        <span class="ring-label">RIESGO</span>
+      </div>
+    </div>
+    <div class="score-info">
+      <div class="label">Sitio bloqueado</div>
+      <div class="domain-text" id="domain-text">Cargando...</div>
+    </div>
+  </div>
+
+  <!-- Risk factors (populated by JS) -->
+  <div class="factors" id="factors-box" style="display:none">
+    <div class="factors-title">⚑ Indicadores maliciosos detectados</div>
+    <div id="factors-list"></div>
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button class="btn-leave" id="btn-leave">← Llevarme a un lugar seguro</button>
+    <button class="btn-proceed" id="btn-proceed">Continuar de todas formas (no recomendado)</button>
+  </div>
+
+  <p class="footer-note">PhishGuard v1.0 — Agente Inteligente de Seguridad Web</p>
+</div>
+
+<script>
+  // Leer parámetros de la URL
+  const params = new URLSearchParams(window.location.search);
+  const blockedUrl  = params.get("url")   || "";
+  const score       = parseInt(params.get("score") || "0");
+  const factorsRaw  = params.get("factors") || "[]";
+
+  let riskFactors = [];
+  try { riskFactors = JSON.parse(decodeURIComponent(factorsRaw)); } catch {}
+
+  // Mostrar dominio
+  let domain = blockedUrl;
+  try { domain = new URL(blockedUrl).hostname; } catch {}
+  document.getElementById("domain-text").textContent = domain || blockedUrl;
+
+  // Animar ring score
+  const scoreEl  = document.getElementById("score-num");
+  const ringFill = document.getElementById("ring-fill");
+  const circumference = 226;
+  scoreEl.textContent = score;
+  const offset = circumference - (score / 100) * circumference;
+  setTimeout(() => { ringFill.style.strokeDashoffset = offset; }, 100);
+
+  // Renderizar factores de riesgo
+  const factorsList = document.getElementById("factors-list");
+  const factorsBox  = document.getElementById("factors-box");
+  if (riskFactors.length > 0) {
+    factorsBox.style.display = "block";
+    riskFactors.forEach(f => {
+      const row = document.createElement("div");
+      row.className = "factor-row";
+      row.innerHTML = `
+        <div class="factor-icon">⚠</div>
+        <div>
+          <div class="factor-name">${f.name}</div>
+          <div class="factor-desc">${f.description}</div>
+        </div>`;
+      factorsList.appendChild(row);
+    });
+  }
+
+  // Botón: llevarme a un lugar seguro
+  document.getElementById("btn-leave").addEventListener("click", () => {
+    window.location.href = "https://www.google.com";
+  });
+
+  // Botón: continuar de todas formas
+  document.getElementById("btn-proceed").addEventListener("click", () => {
+    if (blockedUrl && confirm("⚠️ ¿Estás seguro? Este sitio fue identificado como peligroso.\n\nContinuar puede exponer tus datos.")) {
+      // Notificar al service worker que el usuario aceptó el riesgo
+      chrome.runtime.sendMessage({ type: "USER_BYPASS", url: blockedUrl });
+      window.location.href = blockedUrl;
+    }
+  });
+</script>
+</body>
+</html>

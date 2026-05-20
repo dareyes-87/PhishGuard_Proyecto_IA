@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>PhishGuard</title>
+  <style>
+    :root {
+      --safe:       #28A745;
+      --suspicious: #FFC107;
+      --dangerous:  #DC3545;
+      --analyzing:  #6C757D;
+      --bg:         #FFFFFF;
+      --surface:    #F8F9FA;
+      --border:     #E9ECEF;
+      --text:       #212529;
+      --muted:      #6C757D;
+      --accent:     #1A3C6B;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 13px;
+      width: 340px;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* ── Header ──────────────────────────────────── */
+    .header {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: background 0.3s;
+    }
+    .header.safe       { background: var(--safe); }
+    .header.suspicious { background: var(--suspicious); }
+    .header.dangerous  { background: var(--dangerous); }
+    .header.analyzing  { background: var(--analyzing); }
+    .header.error      { background: #ADB5BD; }
+
+    .h-icon { font-size: 26px; flex-shrink: 0; }
+    .h-info { flex: 1; min-width: 0; }
+    .h-title  { font-weight: 700; font-size: 14px; color: white; line-height: 1.2; }
+    .h-domain {
+      font-size: 11px; color: rgba(255,255,255,0.85);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      max-width: 250px;
+    }
+
+    /* ── Final URL badge ─────────────────────────── */
+    #final-url-badge {
+      display: none;
+      background: #fff3cd;
+      border-left: 3px solid #FFC107;
+      padding: 5px 12px;
+      font-size: 11px;
+      color: #856404;
+    }
+    #final-url-badge strong { display: block; margin-bottom: 2px; }
+
+    /* ── Score bar ───────────────────────────────── */
+    .score-wrap {
+      padding: 10px 16px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .score-meta {
+      display: flex; justify-content: space-between;
+      font-size: 11px; color: var(--muted); margin-bottom: 5px;
+    }
+    .score-num { font-weight: 700; font-size: 13px; }
+    .bar-bg {
+      background: var(--border); border-radius: 99px; height: 7px; overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 99px;
+      transition: width .7s ease, background .3s;
+    }
+
+    /* ── Cadena de redirecciones ─────────────────── */
+    #redirect-section {
+      display: none;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: #f0f4ff;
+    }
+    .section-label {
+      font-size: 10px; font-weight: 700; letter-spacing: 1px;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 8px;
+    }
+    #chain-list { display: flex; flex-direction: column; gap: 0; }
+    .hop {
+      display: flex; align-items: center; gap: 8px;
+      background: white; border: 1px solid #d0d7e6;
+      border-radius: 6px; padding: 6px 8px;
+    }
+    .hop-final { border-color: var(--accent); background: #eef2ff; }
+    .hop-step {
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--accent); color: white;
+      font-size: 10px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .hop-info { flex: 1; min-width: 0; }
+    .hop-domain { font-weight: 600; font-size: 11px; }
+    .hop-url {
+      font-size: 10px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .hop-status {
+      font-size: 10px; font-weight: 700; padding: 2px 5px;
+      border-radius: 4px; flex-shrink: 0;
+    }
+    .hop-status.redirect { background: #fff3cd; color: #856404; }
+    .hop-status.final    { background: #d1e7dd; color: #0f5132; }
+    .hop-arrow {
+      text-align: center; font-size: 12px; color: var(--accent);
+      line-height: 1; padding: 1px 0;
+    }
+
+    /* ── Factores ────────────────────────────────── */
+    .factors { padding: 10px 16px; }
+    .factor {
+      display: flex; gap: 8px; align-items: flex-start;
+      padding: 6px 8px; border-radius: 6px; margin-bottom: 4px;
+      background: #FFF5F5;
+      border-left: 3px solid var(--dangerous);
+    }
+    .factor-icon { font-size: 12px; flex-shrink: 0; margin-top: 2px; }
+    .factor-name { font-weight: 600; font-size: 12px; }
+    .factor-desc { font-size: 11px; color: var(--muted); margin-top: 1px; line-height: 1.3; }
+    .empty-msg {
+      text-align: center; padding: 10px; color: var(--muted); font-size: 12px;
+    }
+
+    /* ── Actions (solo DANGEROUS) ────────────────── */
+    .actions { padding: 4px 16px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .btn-danger {
+      padding: 10px; background: var(--dangerous); color: white;
+      border: none; border-radius: 7px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-danger:hover { opacity:.9; }
+    .btn-allow {
+      padding: 8px; background: transparent; color: var(--muted);
+      border: 1px solid var(--border); border-radius: 7px;
+      font-size: 11px; cursor: pointer;
+    }
+    .btn-allow:hover { color: var(--text); }
+
+    /* ── Manual ──────────────────────────────────── */
+    .manual {
+      border-top: 1px solid var(--border);
+      padding: 10px 16px 10px;
+    }
+    .manual-row { display: flex; gap: 6px; margin-top: 6px; }
+    .manual-input {
+      flex: 1; padding: 7px 10px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 12px; outline: none;
+    }
+    .manual-input:focus { border-color: var(--accent); }
+    .manual-btn {
+      padding: 7px 12px; background: var(--accent); color: white;
+      border: none; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .manual-btn:disabled { opacity:.5; cursor: not-allowed; }
+
+    /* ── Footer ──────────────────────────────────── */
+    .footer {
+      padding: 7px 16px; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 10px; color: var(--muted);
+    }
+    .footer-actions { display: flex; gap: 8px; align-items: center; }
+    .btn-icon {
+      display: none; align-items: center; gap: 4px;
+      background: none; border: 1px solid var(--border); border-radius: 5px;
+      padding: 3px 7px; font-size: 10px; color: var(--muted);
+      cursor: pointer; transition: all .2s;
+    }
+    .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+    #btn-stats { display: inline-flex; }
+
+    /* ── Loading ─────────────────────────────────── */
+    .loading {
+      display: flex; align-items: center; justify-content: center;
+      gap: 10px; padding: 28px 16px; color: var(--muted);
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 18px; height: 18px; border: 2px solid var(--border);
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin .8s linear infinite; flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    <span>Consultando al agente...</span>
+  </div>
+
+  <div id="content" style="display:none">
+    <div class="header" id="header">
+      <div class="h-icon" id="h-icon">🛡️</div>
+      <div class="h-info">
+        <div class="h-title"  id="h-title">Analizando</div>
+        <div class="h-domain" id="h-domain">—</div>
+      </div>
+    </div>
+
+    <!-- Badge URL final (si hubo redirecciones) -->
+    <div id="final-url-badge">
+      <strong>🔀 Destino real tras redirecciones:</strong>
+      <span id="final-url-text"></span>
+    </div>
+
+    <div class="score-wrap">
+      <div class="score-meta">
+        <span>Puntuación de riesgo</span>
+        <span class="score-num" id="score-num">0 / 100</span>
+      </div>
+      <div class="bar-bg">
+        <div class="bar-fill" id="bar-fill" style="width:0%;background:#28A745"></div>
+      </div>
+    </div>
+
+    <!-- Cadena de redirecciones -->
+    <div id="redirect-section">
+      <div class="section-label">🔀 Cadena de redirecciones</div>
+      <div id="chain-list"></div>
+    </div>
+
+    <div class="factors">
+      <div class="section-label">Factores detectados</div>
+      <div id="factors-list"></div>
+    </div>
+
+    <div class="actions" id="actions" style="display:none">
+      <button class="btn-danger" id="btn-leave">← Llevarme a un lugar seguro</button>
+      <button class="btn-allow"  id="btn-allow">Continuar de todas formas (no recomendado)</button>
+    </div>
+  </div>
+
+  <div class="manual">
+    <div class="section-label">Analizar URL manualmente</div>
+    <div class="manual-row">
+      <input class="manual-input" id="manual-input" type="text" placeholder="https://example.com" />
+      <button class="manual-btn" id="manual-btn">Analizar</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <span>PhishGuard v2.0</span>
+    <div class="footer-actions">
+      <!-- Botón PDF: se muestra solo cuando hay resultado -->
+      <button class="btn-icon" id="btn-pdf">📄 PDF</button>
+      <!-- Botón estadísticas: siempre visible -->
+      <button class="btn-icon" id="btn-stats">📊 Stats</button>
+      <span id="time-ms">—</span>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
